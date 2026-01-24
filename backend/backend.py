@@ -32,7 +32,7 @@ async def get_reports():
     Endpoint для получения отчётов из БД.
     Возвращает список записей в формате JSON.
     """
-    print(DB_CONFIG)
+    print("Got request from frontend")
     conn = await get_db_connection()
     try:
         # Пример SQL-запроса (замените на свой)
