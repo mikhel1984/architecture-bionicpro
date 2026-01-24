@@ -23,8 +23,8 @@ x-airflow-common: &airflow-common
   depends_on: &airflow-common-depends-on
     postgres:
       condition: service_healthy
-  networks:
-    - dag_sample
+  # networks:
+#   #   - dag_sample
 
 services:
   postgres:
@@ -49,8 +49,10 @@ services:
       retries: 5
       start_period: 5s
     restart: always
-    networks:
-      - dag_sample
+    ports:
+      - "5433:5432"
+    # networks:
+    #   - dag_sample
 
   airflow-webserver:
     <<: *airflow-common
@@ -63,8 +65,8 @@ services:
       airflow-init:
         condition: service_completed_successfully
     command: webserver
-    networks:
-      - dag_sample
+    # networks:
+    #   - dag_sample
     healthcheck:
       test: [ "CMD-SHELL", "curl -f http://localhost:8080/health || exit 1" ]
       interval: 30s
@@ -73,8 +75,8 @@ services:
 
   airflow-scheduler:
     <<: *airflow-common
-    networks:
-      - dag_sample
+    # networks:
+    #   - dag_sample
     command: scheduler
     depends_on:
       postgres:
@@ -94,8 +96,8 @@ services:
         condition: service_healthy
       airflow-init:
         condition: service_completed_successfully
-    networks:
-      - dag_sample
+    # networks:
+    #   - dag_sample
     command: bash -c "airflow triggerer"
     healthcheck:
       test:
@@ -112,8 +114,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    networks:
-      - dag_sample
+    # networks:
+    #   - dag_sample
     profiles:
       - debug
     command:
@@ -130,9 +132,9 @@ services:
       bash -c " airflow db init && airflow users create \ --username admin \ --firstname admin \ --lastname admin \ --role Admin \ --email admin@sample.ru \ --password admin
 
       "
-    networks:
-      - dag_sample
+    # networks:
+    #   - dag_sample
 
-networks:
-  dag_sample:
+#networks:
+#  dag_sample:
 

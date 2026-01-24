@@ -11,7 +11,7 @@ DB_CONFIG = {
     "user": os.getenv("DB_USER", "airflow"),
     "password": os.getenv("DB_PASSWORD", "airflow"),
     "database": os.getenv("DB_NAME", "sample"),
-    "host": os.getenv("DB_HOST", "localhost"),
+    # "host": os.getenv("DB_HOST", "localhost"),
     "port": os.getenv("DB_PORT", "5432")
 }
 
@@ -32,6 +32,7 @@ async def get_reports():
     Endpoint для получения отчётов из БД.
     Возвращает список записей в формате JSON.
     """
+    print(DB_CONFIG)
     conn = await get_db_connection()
     try:
         # Пример SQL-запроса (замените на свой)
@@ -52,7 +53,7 @@ async def get_reports():
             data[sensor].append(row["val"])
         
         # в список словарей
-        resutl = [
+        result = [
             {
                 "sensor_id": key,
                 "values": val

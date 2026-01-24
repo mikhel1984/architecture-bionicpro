@@ -7,12 +7,8 @@ WORKDIR /app
 # Копируем исходный код приложения в контейнер
 COPY . /app
 
-# Копируем requirements.txt в контейнер
-#COPY requirements.txt .
-
 # Устанавливаем зависимости из requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
-
 
 # Открываем порт, на котором будет слушать Uvicorn
 EXPOSE 8002

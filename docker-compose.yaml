@@ -46,9 +46,13 @@ services:
       dockerfile: Dockerfile
     ports:
       - "8002:8002"
+    network_mode: "host"
     # command:
 
     environment:
       DB_USER: airflow
       DB_PASSWORD: airflow
-      DB_NAME: airflow
+      DB_NAME: sample
+      DB_PORT: 5433
+      DB_HOST: 127.0.0.1
+
