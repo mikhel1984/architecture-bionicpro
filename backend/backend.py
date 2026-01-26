@@ -1,9 +1,11 @@
-from fastapi import FastAPI, HTTPException, Depends, status
+from fastapi import FastAPI, HTTPException, Depends, status, Request
 from fastapi.security import OAuth2PasswordBearer
+from fastapi.middleware.cors import CORSMiddleware
 from jose import JWTError, jwt
 import asyncpg
 from typing import List
 import os
+
 
 # Создаём экземпляр приложения FastAPI
 app = FastAPI()
@@ -50,7 +52,12 @@ async def get_db_connection():
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database connection failed: {str(e)}")
 
-
+app.add_middleware(
+  CORSMiddleware,
+  allow_origins=["http://localhost:3000"],
+  allow_methods=["*"],
+  allow_headers=['Content-Type', 'Authorization'],
+)
 
 # Модель ответа
 ReportItem = dict
@@ -62,16 +69,18 @@ async def get_reports():
     Endpoint для получения отчётов из БД.
     Возвращает список записей в формате JSON.
     """
-    print("Got request from frontend")
     conn = await get_db_connection()
-    try:
+    #try:
+    if True:
         # Пример SQL-запроса (замените на свой)
         query = """
         SELECT sensor_id, val
         FROM marts_table
         WHERE username = '{}'
         ORDER BY sensor_id;
-        """.format(current_user["username"])
+        """.format(
+            "user1")
+            #current_user["username"])
         rows = await conn.fetch(query)
 
         # группировка
@@ -91,11 +100,29 @@ async def get_reports():
         ]
         return result
 
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Database query failed: {str(e)}")
-    finally:
+    # except Exception as e:
+    #     raise HTTPException(status_code=500, detail=f"Database query failed: {str(e)}")
+    # finally:
         await conn.close()
 
 @app.get("/health")
 async def health():
     return {"status": "healthy"}
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    
+    # Логируем метод и путь
+    print(f"Request: {request.method} {request.url.path}")
+    
+    # Логируем заголовки (опционально)
+    print(f"Headers: {dict(request.headers)}")
+    
+    # Логируем параметры запроса
+    #if request.query_params:
+    #    print(f"Query params: {dict(request.query_params)}")
+    
+    # Вызываем обработчик маршрута
+    response = await call_next(request)
+    
+    return response
