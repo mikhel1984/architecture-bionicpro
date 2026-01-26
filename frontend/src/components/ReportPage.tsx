@@ -5,6 +5,7 @@ const ReportPage: React.FC = () => {
   const { keycloak, initialized } = useKeycloak();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reportData, setReportData] = useState<any | null>(null);
 
   const downloadReport = async () => {
     if (!keycloak?.token) {
@@ -22,6 +23,13 @@ const ReportPage: React.FC = () => {
         }
       });
 
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+      setReportData(data);
+      console.log('Report data:', data);
       
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
@@ -67,6 +75,15 @@ const ReportPage: React.FC = () => {
             {error}
           </div>
         )}
+
+        {reportData && (
+          <div className="mt-4 p-4 bg-green-100 text-green-700 rounded">
+            <h2 className="text-lg font-bold">Report Data</h2>
+            <p>Sensor: {reportData.sensor_id}</p>
+            <p>Measurements: {reportData.values}</p>
+          </div>
+        )}
+
       </div>
     </div>
   );
