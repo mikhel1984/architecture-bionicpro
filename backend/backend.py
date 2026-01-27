@@ -1,10 +1,11 @@
 from fastapi import FastAPI, HTTPException, Depends, status, Request
 from fastapi.security import OAuth2PasswordBearer
 from fastapi.middleware.cors import CORSMiddleware
-from jose import JWTError, jwt
+from jose import JWTError, jwt, jwk
 import asyncpg
 from typing import List
 import os
+import httpx
 
 
 # Создаём экземпляр приложения FastAPI
@@ -19,23 +20,57 @@ DB_CONFIG = {
     "port": os.getenv("DB_PORT", "5432")
 }
 
+KEYCLOAK_URL = "http://localhost:8081"
+REALM_NAME = "reports-realm"
+
 SECRET_KEY = "oNwoLQdvJAvRcL89SydqCWCe5ry1jMgq"
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
+ALGORITHM = "RS256"
 
 # Схема для OAuth2 (получение токена из заголовка Authorization)
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
+async def get_keycloak_public_key() -> str:
+    """
+    Получает публичный ключ из Keycloak через OpenID Connect Config endpoint.
+    """
+    try:
+        async with httpx.AsyncClient() as client:
+            # Запрос конфигурации OpenID Connect
+            config_url = f"{KEYCLOAK_URL}/realms/{REALM_NAME}/protocol/openid-connect/certs"
+            response = await client.get(config_url)
+            
+            if response.status_code != 200:
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"Failed to fetch OpenID config: {response.status_code}"
+                )
+
+            config = response.json()
+
+            if not config.get("keys"):
+                raise HTTPException(status_code=500, detail="No keys found in JWKS")
+
+            key_data = config["keys"][1]
+            public_key = jwk.construct(key_data).to_pem().decode("utf-8")
+
+            print("Public key fetched and cached from Keycloak")
+            return public_key
+
+    except Exception as e:
+        print(f"Error fetching public key: {e}")
+        raise HTTPException(status_code=500, detail="Failed to retrieve public key")
+
+
 # Функция для верификации JWT-токена
-def verify_token(token = Depends(oauth2_scheme)):
-    print('Verification')
+async def verify_token(token = Depends(oauth2_scheme)):
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        public_key = await get_keycloak_public_key()
+        payload = jwt.decode(token, public_key, algorithms=[ALGORITHM])
         username = payload.get("sub")
         if username is None:
             raise credentials_exception
@@ -63,8 +98,8 @@ app.add_middleware(
 ReportItem = dict
 
 @app.get("/reports", response_model=List[ReportItem])
-#async def get_reports(current_user = Depends(verify_token)):
-async def get_reports():
+async def get_reports(current_user = Depends(verify_token)):
+# async def get_reports():
     """
     Endpoint для получения отчётов из БД.
     Возвращает список записей в формате JSON.
@@ -94,8 +129,8 @@ async def get_reports():
         # в список словарей
         result = [
             {
-                "sensor_id": key,
-                "values": val
+                "sensor_id": str(key),
+                "values": str(val)
             } for key, val in data.items()
         ]
         return result
@@ -109,20 +144,20 @@ async def get_reports():
 async def health():
     return {"status": "healthy"}
 
-@app.middleware("http")
-async def log_requests(request: Request, call_next):
+# @app.middleware("http")
+# async def log_requests(request: Request, call_next):
     
-    # Логируем метод и путь
-    print(f"Request: {request.method} {request.url.path}")
+#     # Логируем метод и путь
+#     print(f"Request: {request.method} {request.url.path}")
     
-    # Логируем заголовки (опционально)
-    print(f"Headers: {dict(request.headers)}")
+#     # Логируем заголовки (опционально)
+#     print(f"Headers: {dict(request.headers)}")
     
-    # Логируем параметры запроса
-    #if request.query_params:
-    #    print(f"Query params: {dict(request.query_params)}")
+#     # Логируем параметры запроса
+#     if request.query_params:
+#         print(f"Query params: {dict(request.query_params)}")
     
-    # Вызываем обработчик маршрута
-    response = await call_next(request)
+#     # Вызываем обработчик маршрута
+#     response = await call_next(request)
     
-    return response
+#     return response
